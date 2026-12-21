@@ -2,7 +2,7 @@
 
 
 
-\*\*Статус Word-версии:\*\* требует обновления.
+**Статус Word-версии:** сверена с Markdown перед сдачей.
 
 
 
@@ -707,7 +707,6 @@ learning-materials-system/
 
 
 | Участник | Выполненная часть работы | Размещённые файлы |
-
 |---|---|---|
 
 | Лобычева Лимара Сергеевна (@Limaraa) | Требования ПЗ1, варианты использования ПЗ2, диаграммы ПЗ3 (SD-2, SD-3, SD-4), общий README, docs/README.md, структура репозитория, .gitignore, CONTRIBUTING.md | `README.md`, `CONTRIBUTING.md`, `.gitignore`, `docs/README.md`, `docs/draw/sd-2-create-account.drawio`, `docs/draw/sd-3-upload-material.drawio`, `docs/draw/sd-4-view-download.drawio`, `docs/img/\*` |
