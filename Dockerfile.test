@@ -1,0 +1,19 @@
+FROM python:3.13.0-slim
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONUTF8=1
+
+COPY requirements-dev.txt .
+RUN python -m pip install --no-cache-dir -r requirements-dev.txt
+
+RUN useradd --create-home --uid 10001 appuser && chown appuser:appuser /app
+
+COPY projects/src/ ./projects/src/
+COPY modules/ ./modules/
+COPY pytest.ini .
+COPY tests/automated/ ./tests/automated/
+
+USER appuser
+
+CMD ["python", "-m", "pytest", "-q"]

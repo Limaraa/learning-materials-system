@@ -1,0 +1,92 @@
+name: Docker delivery
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Test in container
+        run: |
+          docker build -f Dockerfile.test -t pz9-tests:ci .
+          docker run --rm pz9-tests:ci
+
+      - name: Build runtime image
+        run: |
+          docker build --provenance=false -t pz9-app:ci \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+
+      - name: Smoke runtime image
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '9\n0\n' | docker run -i --name pz9-ci pz9-app:ci | tee /tmp/pz9-smoke.log
+          grep -Fq '=== Система управления учебными материалами ===' /tmp/pz9-smoke.log
+          grep -Fq 'Ошибка: неизвестная команда' /tmp/pz9-smoke.log
+
+      - name: Diagnostics and cleanup
+        if: always()
+        run: |
+          docker logs pz9-ci || true
+          docker rm -f pz9-ci || true
+
+      - name: Save verified image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker save -o pz9-image.tar pz9-app:ci
+          docker image inspect --format '{{.Id}}' pz9-app:ci > pz9-image-id.txt
+
+      - name: Upload verified image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-image
+          path: |
+            pz9-image.tar
+            pz9-image-id.txt
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify-image
+    runs-on: ubuntu-24.04
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-image
+
+      - name: Load verified image
+        run: |
+          docker load -i pz9-image.tar
+          test "$(docker image inspect --format '{{.Id}}' pz9-app:ci)" = "$(cat pz9-image-id.txt)"
+
+      - name: Publish to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "$GITHUB_ACTOR" --password-stdin
+          docker tag pz9-app:ci "$IMAGE"
+          docker push "$IMAGE"
+          docker logout ghcr.io
