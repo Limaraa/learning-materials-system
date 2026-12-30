@@ -9,3 +9,15 @@ Thumbs.db
 # Временные файлы
 *.tmp
 *.log
+
+# Python и тестирование
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Временные тестовые базы данных
+*.test.db
+*.test.sqlite3
+
+# Переменные окружения
+.env
