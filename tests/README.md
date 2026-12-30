@@ -15,4 +15,107 @@
 
 ## Автоматизированное тестирование
 
-Автоматизированные тесты пока не разработаны.
+Разработано 13 автоматизированных проверок: 12 модульных и одна интеграционная.
+
+### Структура
+
+- [test_authorization.py](automated/test_authorization.py) – семь проверок авторизации.
+- [test_create_account.py](automated/test_create_account.py) – пять проверок создания учётной записи.
+- [test_integration.py](automated/test_integration.py) – проверка взаимодействия программных модулей.
+
+### Тестовое окружение
+
+- Python 3.13.0.
+- pytest 9.2.0.
+- [Файл зависимостей requirements-dev.txt](../requirements-dev.txt).
+- [Конфигурация pytest.ini](../pytest.ini).
+
+Для подготовки окружения выполнить из корня репозитория в PowerShell:
+
+```powershell
+
+python -m venv .venv
+
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+
+```
+
+### Запуск тестов
+
+Полный набор:
+
+```powershell
+
+.venv\Scripts\python.exe -m pytest -q
+
+```
+
+Smoke-тесты:
+
+```powershell
+
+.venv\Scripts\python.exe -m pytest -m smoke -q
+
+```
+
+Тесты без smoke:
+
+```powershell
+
+.venv\Scripts\python.exe -m pytest -m "not smoke" -q
+
+```
+
+Интеграционный тест:
+
+```powershell
+
+.venv\Scripts\python.exe -m pytest -m integration -v
+
+```
+
+### Связь с ручными тест-кейсами
+
+| TC | ФТ | UC | Автоматизированный тест |
+|---|---|---|---|
+| TC-01 – TC-03 | ФТ-1, ФТ-2 | UC-1 | test_authorize_success |
+| TC-04, TC-05 | ФТ-1 | UC-1 | test_authorize_invalid_credentials |
+| TC-06 | ФТ-1 | UC-1 | test_authorize_empty_fields |
+| TC-07 | ФТ-1 | UC-1 | test_authorize_blocked_user |
+| TC-08 | ФТ-3, ФТ-4 | UC-2 | test_create_account_success |
+| TC-09 | ФТ-3 | UC-2 | test_create_account_duplicate_email |
+| TC-10 | ФТ-3 | UC-2 | test_create_account_invalid_email |
+| TC-11 | ФТ-4 | UC-2 | test_create_account_invalid_role |
+| TC-12 | ФТ-3 | UC-2 | test_create_account_empty_field |
+| TC-15 | ФТ-1, ФТ-3, ФТ-4 | UC-1, UC-2 | test_create_and_authorize |
+
+Модульные тесты проверяют программную логику без взаимодействия с консольным меню. Интеграционный тест проверяет основные шаги сценария TC-15 через общий программный модуль.
+
+TC-13 и TC-14 остаются ручными проверками.
+
+### Особенности тестирования
+
+Используются фикстуры, параметризация и демонстрационные тестовые данные. Состояние хранилища изолируется между проверками. В интеграционном тесте исходное состояние хранилища восстанавливается после выполнения.
+
+### Результаты локальных проверок
+
+| Набор | Пройдено | Не пройдено |
+|---|---:|---:|
+| Полный | 13 | 0 |
+| Smoke | 4 | 0 |
+| Без smoke | 9 | 0 |
+| Интеграционный | 1 | 0 |
+
+## Непрерывная интеграция
+
+Для GitHub Actions настроено три workflow. Среда выполнения – Ubuntu 24.04, Python 3.13.0.
+
+| Workflow | Событие | Набор тестов |
+|---|---|---|
+| [Feature tests](../.github/workflows/features.yml) | Push в `feature/**` | Без smoke |
+| [PR quality](../.github/workflows/pr.yml) | Pull Request в main | Полный |
+| [Smoke main](../.github/workflows/smoke.yml) | Push в main | Smoke |
+
+Проверка quality является обязательной для слияния изменений с основной веткой main.
+
+[История выполнения GitHub Actions](https://github.com/Limaraa/learning-materials-system/actions).
