@@ -49,7 +49,7 @@ def authorize(email: str, password: str) -> dict:
         return {"error": "Неверный логин или пароль"}
 
     if user["blocked"]:
-        return {"error": "Учётная запись заблокирована"}
+        return {"error": "Учётная запись заблокирована. Обратитесь к администратору"}
 
     password_hash = hash_password(password, user["salt"])
 
