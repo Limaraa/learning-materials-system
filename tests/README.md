@@ -33,11 +33,8 @@
 Для подготовки окружения выполнить из корня репозитория в PowerShell:
 
 ```powershell
-
 python -m venv .venv
-
 .venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-
 ```
 
 ### Запуск тестов
@@ -45,33 +42,25 @@ python -m venv .venv
 Полный набор:
 
 ```powershell
-
 .venv\Scripts\python.exe -m pytest -q
-
 ```
 
 Smoke-тесты:
 
 ```powershell
-
 .venv\Scripts\python.exe -m pytest -m smoke -q
-
 ```
 
 Тесты без smoke:
 
 ```powershell
-
 .venv\Scripts\python.exe -m pytest -m "not smoke" -q
-
 ```
 
 Интеграционный тест:
 
 ```powershell
-
 .venv\Scripts\python.exe -m pytest -m integration -v
-
 ```
 
 ### Связь с ручными тест-кейсами
@@ -106,16 +95,54 @@ TC-13 и TC-14 остаются ручными проверками.
 | Без smoke | 9 | 0 |
 | Интеграционный | 1 | 0 |
 
-## Непрерывная интеграция
+## Контейнеризация автотестов
 
-Для GitHub Actions настроено три workflow. Среда выполнения – Ubuntu 24.04, Python 3.13.0.
+Для выполнения существующих автотестов используется отдельный тестовый образ на основе [Dockerfile.test](../Dockerfile.test).
 
-| Workflow | Событие | Набор тестов |
+Сборка тестового образа из корня репозитория:
+
+```powershell
+docker build -f Dockerfile.test -t learning-materials-tests:1.0 .
+```
+
+Запуск полного набора тестов:
+
+```powershell
+docker run --rm learning-materials-tests:1.0
+$LASTEXITCODE
+```
+
+Ожидаемый результат – успешное выполнение 13 автотестов и код завершения 0.
+
+Фактический результат: 13 тестов пройдено за 5,85 секунды, код завершения 0.
+
+## Непрерывная интеграция и доставка
+
+Для GitHub Actions настроено четыре workflow. Среда выполнения – Ubuntu 24.04.
+
+| Workflow | Событие | Проверки |
 |---|---|---|
-| [Feature tests](../.github/workflows/features.yml) | Push в `feature/**` | Без smoke |
-| [PR quality](../.github/workflows/pr.yml) | Pull Request в main | Полный |
-| [Smoke main](../.github/workflows/smoke.yml) | Push в main | Smoke |
+| [Feature tests](../.github/workflows/features.yml) | Push в `feature/**` | Тесты без smoke |
+| [PR quality](../.github/workflows/pr.yml) | Pull Request в main | Полный набор |
+| [Smoke main](../.github/workflows/smoke.yml) | Push в main | Smoke-тесты |
+| [Docker delivery](../.github/workflows/docker-delivery.yml) | Pull Request и push в main | Контейнерные автотесты и проверка рабочего образа |
 
-Проверка quality является обязательной для слияния изменений с основной веткой main.
+Workflow Docker delivery выполняет полный набор автотестов в тестовом контейнере, сборку рабочего образа и smoke-проверку консольного приложения.
+
+Для слияния изменений с основной веткой main обязательны проверки `quality` и `verify-image`.
+
+Публикация рабочего образа в GHCR выполняется только после успешной проверки при push в main.
+
+## Проверка отказа Docker CI
+
+В демонстрационной ветке временно изменена команда запуска рабочего контейнера. Обязательная проверка verify-image завершилась ошибкой, слияние было заблокировано.
+
+После восстановления Dockerfile повторные проверки завершились успешно. Демонстрационный Pull Request закрыт без слияния.
+
+- [Неуспешная проверка образа](https://github.com/Limaraa/learning-materials-system/actions/runs/52832713411).
+- [Успешная повторная проверка](https://github.com/Limaraa/learning-materials-system/actions/runs/52833252420).
+- [Успешная проверка и публикация рабочего образа](https://github.com/Limaraa/learning-materials-system/actions/runs/52833971507).
 
 [История выполнения GitHub Actions](https://github.com/Limaraa/learning-materials-system/actions).
+
+[Описание архитектуры контейнеризации и доставки](../projects/docs/container-delivery.md).
