@@ -74,7 +74,7 @@ def test_create_account_invalid_email(account_users):
     )
 
     assert result == {
-        "error": "Введите корректный адрес электронной почты"
+        "error": "Неверный адрес"
     }
     assert account_users == before
 
