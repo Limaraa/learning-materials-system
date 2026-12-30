@@ -6,16 +6,23 @@
 
 Проведено ручное тестирование, устранён выявленный дефект BUG-01. Разработаны автоматизированные тесты и настроена непрерывная интеграция.
 
+Выполнена контейнеризация приложения, настроены автоматизированная проверка и публикация рабочего образа в GitHub Container Registry.
+
 ## Структура
 
 - `src/app.py` – точка входа и управление взаимодействием модулей.
-- `docs/interfaces.md` – описание программных интерфейсов.
+- [Описание программных интерфейсов](docs/interfaces.md).
+- [Архитектура контейнеризации и доставки](docs/container-delivery.md).
+- [Dockerfile](../Dockerfile) – конфигурация рабочего образа.
+- [Dockerfile.test](../Dockerfile.test) – конфигурация тестового образа.
+- [.dockerignore](../.dockerignore) – исключения из контекста сборки.
 
 ## Требования
 
-- Python 3.13.0.
+- Python 3.13.0 для локального запуска.
 - Для запуска приложения дополнительные библиотеки не требуются.
 - Для автоматизированного тестирования используется pytest 9.2.0.
+- Для контейнерного запуска требуется Docker Desktop или Docker Engine.
 
 ## Запуск приложения
 
@@ -24,6 +31,70 @@
 ```powershell
 python -B projects/src/app.py
 ```
+
+## Запуск с помощью Docker
+
+Сборка рабочего образа:
+
+```powershell
+docker build -t learning-materials-system:1.0 .
+```
+
+Интерактивный запуск:
+
+```powershell
+docker run --rm -it learning-materials-system:1.0
+```
+
+Для завершения работы необходимо выбрать пункт `0` в меню приложения.
+
+Контейнер запускается от непривилегированного пользователя `appuser`. Рабочий каталог – `/app`.
+
+Сетевые порты, внешние сервисы, дополнительные переменные окружения и постоянные хранилища не требуются. Данные пользователей сохраняются в оперативной памяти до завершения приложения.
+
+## Получение проверенного образа
+
+Реестр: GitHub Container Registry.
+
+Имя образа: `ghcr.io/limaraa/learning-materials-system`.
+
+Проверенный тег:
+
+```text
+sha-eb190b3d0f047758fac81f4e9e047739c546394e
+```
+
+Получение и запуск образа по digest:
+
+```powershell
+$img = 'ghcr.io/limaraa/learning-materials-system@sha256:0c4a2efefeb3ca7c78cf01ce2a1a464540d7fd94f96310a51332fd5ae9e84782'
+docker pull $img
+docker run --rm -it $img
+```
+
+Работоспособность опубликованного образа подтверждена авторизацией студента, выходом из учётной записи и успешным завершением приложения.
+
+[Прогон автоматизированной сборки и публикации](https://github.com/Limaraa/learning-materials-system/actions/runs/52833971507).
+
+## Диагностика контейнера
+
+Запуск именованного контейнера:
+
+```powershell
+docker run -it --name learning-materials-app learning-materials-system:1.0
+```
+
+После завершения работы:
+
+```powershell
+docker logs learning-materials-app
+docker inspect --format 'Status={{.State.Status}} ExitCode={{.State.ExitCode}} User={{.Config.User}}' learning-materials-app
+docker rm learning-materials-app
+```
+
+При корректном завершении приложения код выхода равен 0.
+
+Если именованный контейнер продолжает работать, для его остановки используется команда `docker stop learning-materials-app`.
 
 ## Подготовка тестового окружения
 
@@ -38,6 +109,13 @@ python -m venv .venv
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
+```
+
+Запуск автотестов в контейнерной среде:
+
+```powershell
+docker build -f Dockerfile.test -t learning-materials-tests:1.0 .
+docker run --rm learning-materials-tests:1.0
 ```
 
 Подробные инструкции приведены в [разделе тестирования](../tests/README.md).
@@ -66,3 +144,4 @@ python -m venv .venv
 - Создание учётных записей доступно только администратору.
 - Редактирование и блокировка пользователей через меню не реализованы.
 - Используются демонстрационные учётные записи.
+- Автоматизированное развёртывание на удалённом сервере не предусмотрено.
