@@ -11,4 +11,4 @@ COPY modules/ ./modules/
 
 USER appuser
 
-CMD ["python", "-m", "projects.src.missing_app"]
+CMD ["python", "-m", "projects.src.app"]
